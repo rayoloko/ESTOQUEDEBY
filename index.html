@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<title>DEBY HAIR - Controle de Estoque</title>
+<style>
+    :root{
+        --bg:#f5f7fb;
+        --card:#ffffff;
+        --primary:#2d6cdf;
+        --primary-soft:#e3edff;
+        --accent:#28c2a0;
+        --text:#212529;
+        --muted:#6c757d;
+        --danger:#ff5b5b;
+        --danger-soft:#ffe3e3;
+        --border:#d9dfec;
+        --thead:#e0e7ff;
+        --cat-bar:#d6e4ff;
+        --input-bg:#ffffff;
+        --low-bg:#ffe3e3;
+        --table-title-bg:#111827;
+        --table-title-text:#f9fafb;
+    }
+    body.dark{
+        --bg:#020617;
+        --card:#020617;
+        --primary:#60a5fa;
+        --primary-soft:#0f172a;
+        --accent:#22c55e;
+        --text:#e5e7eb;
+        --muted:#9ca3af;
+        --danger:#ef4444;
+        --danger-soft:rgba(127,29,29,0.5);
+        --border:#1f2937;
+        --thead:#020617;
+        --cat-bar:#020617;
+        --input-bg:#020617;
+        --low-bg:rgba(127,29,29,0.5);
+        --table-title-bg:#0b1120;
+        --table-title-text:#e5e7eb;
+    }
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+    body{margin:0;background:var(--bg);color:var(--text);transition:background .2s,color .2s;}
+    header{padding:16px 24px 8px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
+    .header-top{display:flex;justify-content:space-between;align-items:center;}
+    .app-title{text-align:center;margin-top:10px;font-size:24px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--primary);}
+    header small{color:var(--muted);}
+    main{padding:16px;max-width:1400px;margin:0 auto;}
+    .grid{display:grid;grid-template-columns:2fr 3fr;gap:16px;margin-bottom:16px;}
+    .card{background:var(--card);border-radius:10px;padding:16px;box-shadow:0 4px 12px rgba(15,23,42,.35);border:1px solid var(--border);}
+    .card h2{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center;}
+    .badge{font-size:11px;padding:3px 8px;border-radius:999px;background:var(--primary-soft);color:var(--primary);}
+    .kpi-wrap{display:flex;gap:12px;flex-wrap:wrap;}
+    .kpi{flex:1;min-width:120px;background:var(--primary-soft);border-radius:8px;padding:10px 12px;border:1px solid var(--border);}
+    .kpi span{display:block;}
+    .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700;opacity:.8;}
+    .kpi-value{font-weight:600;font-size:22px;margin:4px 0;}
+    .kpi-sub{font-size:11px;color:var(--muted);}
+    .kpi.accent{border-left:4px solid var(--accent);background:rgba(40,194,160,.1);}
+    .kpi.primary-kpi{border-left:4px solid var(--primary);background:rgba(45,108,223,.1);}
+    .kpi.danger{border-left:4px solid #ef4444;background:rgba(127,29,29,.5);border-radius:10px;}
+    body.dark .kpi.accent{background:rgba(34,197,94,.15);border-left-color:#22c55e;}
+    body.dark .kpi.primary-kpi{background:rgba(96,165,250,.15);border-left-color:#60a5fa;}
+    body.dark .kpi.danger{background:rgba(127,29,29,.5);border-left-color:#ef4444;}
+    .toolbar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center;}
+    .toolbar button,#btn-aplicar,#btn-exportar-historico,#btn-limpar-historico{
+        background:#1e293b;color:#94a3b8;border:1px solid #334155;
+        padding:6px 20px;border-radius:999px;font-size:13px;font-weight:600;
+        cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;justify-content:center;
+    }
+    .toolbar button:hover,#btn-exportar-historico:hover,#btn-limpar-historico:hover{background:#334155;color:#f8fafc;border-color:#475569;}
+    .toolbar button.primary,#btn-exportar-historico.primary{background:#1e293b;color:#94a3b8;border:1px solid #334155;}
+    #btn-aplicar{width:100%;height:36px;background:#ffffff;color:#000000;border:none;border-radius:8px;}
+    #btn-aplicar:hover{background:#e2e8f0;color:#000000;}
+    .table-wrapper{margin-top:12px;border-radius:12px;overflow:hidden;border:1px solid var(--border);}
+    .table-title{background:var(--table-title-bg);color:var(--table-title-text);padding:10px 16px;display:flex;justify-content:space-between;align-items:center;font-size:14px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;}
+    .table-title small{font-size:11px;opacity:.8;text-transform:none;letter-spacing:normal;}
+    table{width:100%;border-collapse:collapse;font-size:13px;}
+    thead{background:var(--thead);}
+    th,td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;}
+    th{font-weight:600;font-size:11px;text-transform:uppercase;color:var(--muted);}
+    tbody tr:nth-child(even){background:rgba(148,163,184,.05);}
+    tbody tr.low-stock{background:var(--low-bg)!important;}
+    input[type="text"],input[type="number"],select{width:100%;border-radius:6px;border:1px solid var(--border);padding:4px 6px;font-size:13px;background:var(--input-bg);color:var(--text);}
+    input[type="number"]{text-align:right;}
+    tfoot td{font-weight:600;background:var(--thead);}
+    .category-row td{background:var(--cat-bar)!important;font-weight:700;font-size:12px;text-transform:uppercase;color:var(--primary);border-top:2px solid var(--border);}
+    .cat-divider{height:6px;background:var(--bg);}
+    .chip{display:inline-flex;align-items:center;padding:2px 6px;border-radius:999px;font-size:11px;background:var(--primary-soft);color:var(--muted);}
+    .chip-dot{width:8px;height:8px;border-radius:999px;margin-right:4px;background:var(--accent);}
+    .footer{font-size:11px;color:var(--muted);margin-top:4px;}
+    .theme-toggle{padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--primary-soft);color:var(--text);font-size:11px;cursor:pointer;}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.7);display:none;align-items:center;justify-content:center;z-index:50;}
+    .modal{background:var(--card);border-radius:12px;padding:16px 18px;border:1px solid var(--border);width:320px;max-width:90%;box-shadow:0 10px 40px rgba(15,23,42,.6);}
+    .modal h3{margin:0 0 8px;font-size:15px;}
+    .modal p{margin:0 0 10px;font-size:13px;color:var(--muted);}
+    .modal-footer{margin-top:12px;display:flex;justify-content:flex-end;gap:8px;}
+    .btn-sm{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--primary-soft);color:var(--text);font-size:12px;cursor:pointer;}
+    .btn-sm.primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+    .btn-sm:hover{filter:brightness(1.05);}
+    @media(max-width:900px){.grid{grid-template-columns:1fr;}}
+
+    /* Tabela estoque — colunas */
+    #tabela-estoque th:nth-child(1),#tabela-estoque td:nth-child(1){width:100px;}
+    #tabela-estoque th:nth-child(2),#tabela-estoque td:nth-child(2){width:180px;}
+    #tabela-estoque th:nth-child(3),#tabela-estoque td:nth-child(3){width:50px;}
+    #tabela-estoque th:nth-child(4),#tabela-estoque td:nth-child(4){width:85px;}
+    #tabela-estoque th:nth-child(5),#tabela-estoque td:nth-child(5){width:85px;}
+    #tabela-estoque th:nth-child(6),#tabela-estoque td:nth-child(6){width:85px;}
+    #tabela-estoque th:nth-child(7),#tabela-estoque td:nth-child(7){width:85px;}
+    #tabela-estoque th:nth-child(8),#tabela-estoque td:nth-child(8){width:100px;}
+    #tabela-estoque th:nth-child(9),#tabela-estoque td:nth-child(9){width:100px;}
+    #tabela-estoque th:nth-child(10),#tabela-estoque td:nth-child(10){width:35px;}
+    /* Alinhar colunas numericas */
+    #tabela-estoque th:nth-child(3),#tabela-estoque th:nth-child(4),#tabela-estoque th:nth-child(5),
+    #tabela-estoque th:nth-child(6),#tabela-estoque th:nth-child(7),#tabela-estoque th:nth-child(8),
+    #tabela-estoque th:nth-child(9),#tabela-estoque td:nth-child(3),#tabela-estoque td:nth-child(4),
+    #tabela-estoque td:nth-child(5),#tabela-estoque td:nth-child(6),#tabela-estoque td:nth-child(7),
+    #tabela-estoque td:nth-child(8),#tabela-estoque td:nth-child(9){text-align:center;}
+    
+    /* Formatar inputs de numeros inteiros */
+    input.qtd, input.min, input.vendidos, input.reservados {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      padding-right: 8px;
+    }
+    
+    /* Historico colunas */
+    #tabela-historico th:nth-child(1),#tabela-historico td:nth-child(1){width:150px;}
+    #tabela-historico th:nth-child(3),#tabela-historico td:nth-child(3){width:130px;}
+    #tabela-historico th:nth-child(4),#tabela-historico td:nth-child(4){width:140px;}
+    #tabela-historico th:nth-child(5),#tabela-historico td:nth-child(5){width:120px;}
+    #tabela-historico th:nth-child(6),#tabela-historico td:nth-child(6){width:120px;}
+
+    /* Badges do histórico */
+    .hist-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;}
+    .hist-badge.entrada  {background:rgba(34,197,94,.15);color:#16a34a;}
+    .hist-badge.saida    {background:rgba(239,68,68,.15);color:#dc2626;}
+    .hist-badge.edicao   {background:rgba(96,165,250,.15);color:#2563eb;}
+    .hist-badge.adicao   {background:rgba(168,85,247,.15);color:#7c3aed;}
+    .hist-badge.exclusao {background:rgba(245,158,11,.15);color:#b45309;}
+    .hist-badge.ajuste   {background:rgba(20,184,166,.15);color:#0f766e;}
+    body.dark .hist-badge.entrada  {background:rgba(34,197,94,.2);color:#4ade80;}
+    body.dark .hist-badge.saida    {background:rgba(239,68,68,.2);color:#f87171;}
+    body.dark .hist-badge.edicao   {background:rgba(96,165,250,.2);color:#93c5fd;}
+    body.dark .hist-badge.adicao   {background:rgba(168,85,247,.2);color:#c084fc;}
+    body.dark .hist-badge.exclusao {background:rgba(245,158,11,.2);color:#fcd34d;}
+    body.dark .hist-badge.ajuste   {background:rgba(20,184,166,.2);color:#2dd4bf;}
+
+    /* Filtros */
+    .hist-filtros{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;}
+    .hist-filtros select,.hist-filtros input[type="date"]{width:auto;padding:4px 8px;font-size:12px;border-radius:6px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);}
+    .hist-filtros label{font-size:12px;color:var(--muted);}
+    .btn-filtro{background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:999px;padding:4px 14px;font-size:12px;cursor:pointer;}
+    .btn-filtro:hover{background:#334155;color:#f8fafc;}
+</style>
+</head>
+<body>
+<header>
+<div class="header-top">
+<div>
+<h1 style="margin:0;font-size:18px;color:var(--muted);">Resumo Geral</h1>
+<small>DEBY HAIR - Painel de estoque</small>
+</div>
+<div style="display:flex;align-items:center;gap:8px;">
+<div class="chip"><span class="chip-dot"></span>Atualiza em tempo real</div>
+<div class="chip" id="chip-datetime"></div>
+<button class="theme-toggle" id="toggle-theme">🌙 / ☀️ Tema</button>
+</div>
+</div>
+<div class="app-title">DEBY HAIR - CONTROLE DE ESTOQUE</div>
+</header>
+<main>
+<div class="grid">
+<!-- DASHBOARD -->
+<section class="card">
+<h2>Resumo Geral <span class="badge">Dashboard</span></h2>
+<div class="kpi-wrap">
+<div class="kpi accent">
+<span class="kpi-label">ITENS EM ESTOQUE</span>
+<span class="kpi-value" id="kpi-itens">0</span>
+<span class="kpi-sub">Soma de todos os produtos</span>
+</div>
+<div class="kpi primary-kpi">
+<span class="kpi-label">VALOR TOTAL ESTIMADO (R$)</span>
+<span class="kpi-value" id="kpi-valor">0,00</span>
+<span class="kpi-sub">Quantidade × preço unitário</span>
+</div>
+<div class="kpi danger" id="kpi-low-box" onclick="LS_abrirModalLowStock()" role="button" tabindex="0">
+<span class="kpi-label">ITENS ABAIXO DO MÍNIMO</span>
+<span class="kpi-value" id="kpi-low">0</span>
+<span class="kpi-sub">Linhas vermelhas na tabela</span>
+</div>
+</div>
+<div class="footer">Ajuste o <b>estoque mínimo</b> para controlar reposição com precisão.</div>
+</section>
+<!-- MOVIMENTAÇÃO -->
+<section class="card">
+<h2>Entrada / Saída rápida <span class="badge">Movimentação</span></h2>
+<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;">
+<div>
+<small class="kpi-label" style="display:block;margin-bottom:2px;">Produto</small>
+<select id="mov-produto"></select>
+</div>
+<div>
+<small class="kpi-label">Tipo</small>
+<select id="mov-tipo">
+<option value="entrada">Entrada</option>
+<option value="saida">Saída</option>
+</select>
+</div>
+<div>
+<small class="kpi-label">Quantidade</small>
+<input id="mov-quantidade" min="1" type="number" value="1"/>
+</div>
+<div style="display:flex;flex-direction:column;justify-content:flex-end;">
+<button id="btn-aplicar">Aplicar</button>
+</div>
+</div>
+<div class="footer">Você também pode editar diretamente a coluna <b>Estoque Atual</b>.</div>
+</section>
+</div>
+<!-- TABELA -->
+<section class="card">
+<div class="toolbar">
+<button id="btn-add-linha">+ Adicionar linha</button>
+<button id="btn-reset">Limpar tudo</button>
+<button id="btn-exportar">Exportar CSV</button>
+<button id="btn-importar">Importar CSV</button>
+<input accept=".csv,text/csv" id="file-csv" style="display:none;" type="file"/>
+</div>
+<div class="table-wrapper">
+<div class="table-title">
+<span>Estoque por produto</span>
+<small>Edite quantidade, mínimo, vendidos, reservados e preço – totais e alertas automáticos.</small>
+</div>
+<table id="tabela-estoque">
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Produto</th>
+<th>Unid</th>
+<th>Atual</th>
+<th>Mínimo</th>
+<th>Vendidos</th>
+<th>Reservados</th>
+<th>Preço Unit</th>
+<th>Valor Total</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<!-- ACESSÓRIOS -->
+<tr class="category-row"><td colspan="10">ACESSÓRIOS</td></tr>
+<tr>
+<td>Acessórios</td><td>Cumbuca Rosa Deby</td><td>un</td>
+<td><input class="qtd" min="0" type="number" value="0"/></td>
+<td><input class="min" min="0" type="number" value="100"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" min="0" step="0.01" type="number" value="10"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Acessórios</td><td>Pincel Rosa Deby</td><td>un</td>
+<td><input class="qtd" min="0" type="number" value="0"/></td>
+<td><input class="min" min="0" type="number" value="20"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" min="0" step="0.01" type="number" value="10"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Acessórios</td><td>Espátula Rosa Deby</td><td>un</td>
+<td><input class="qtd" min="0" type="number" value="0"/></td>
+<td><input class="min" min="0" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" min="0" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Acessórios</td><td>Pente Rosa Deby</td><td>un</td>
+<td><input class="qtd" min="0" type="number" value="0"/></td>
+<td><input class="min" min="0" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" min="0" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Acessórios</td><td>Pente Carbono Deby</td><td>un</td>
+<td><input class="qtd" min="0" type="number" value="0"/></td>
+<td><input class="min" min="0" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" min="0" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr class="cat-divider"><td colspan="10"></td></tr>
+<!-- AMOSTRAS -->
+<tr class="category-row"><td colspan="10">AMOSTRAS</td></tr>
+<tr>
+<td>Amostras</td><td>Shampoo Cristal 20ml</td><td>un</td>
+<td><input class="qtd" type="number" value="0"/></td>
+<td><input class="min" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Amostras</td><td>Condicionador Cristal 20ml</td><td>un</td>
+<td><input class="qtd" type="number" value="0"/></td>
+<td><input class="min" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Amostras</td><td>Máscara Cristal 20ml</td><td>un</td>
+<td><input class="qtd" type="number" value="0"/></td>
+<td><input class="min" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr class="cat-divider"><td colspan="10"></td></tr>
+<!-- GALÕES -->
+<tr class="category-row"><td colspan="10">GALÕES</td></tr>
+<tr>
+<td>Galões</td><td>Lisa Colombia</td><td>L</td>
+<td><input class="qtd" type="number" value="55"/></td>
+<td><input class="min" type="number" value="20"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="25"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Galões</td><td>Lisa Protein</td><td>L</td>
+<td><input class="qtd" type="number" value="50"/></td>
+<td><input class="min" type="number" value="20"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="30"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Galões</td><td>Lisa Indian</td><td>L</td>
+<td><input class="qtd" type="number" value="50"/></td>
+<td><input class="min" type="number" value="20"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="30"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr class="cat-divider"><td colspan="10"></td></tr>
+<!-- MATERIAIS -->
+<tr class="category-row"><td colspan="10">MATERIAIS (CAIXINHAS, VÁLVULAS, ETC.)</td></tr>
+<tr>
+<td>Materiais</td><td>Tampa Lisa Mini Dourada 24x410</td><td>un</td>
+<td><input class="qtd" type="number" value="0"/></td>
+<td><input class="min" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Materiais</td><td>Tampa Lisa Dourada 28x410</td><td>un</td>
+<td><input class="qtd" type="number" value="0"/></td>
+<td><input class="min" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr>
+<td>Materiais</td><td>Válvula Pump Repair (Step 1 e 2)</td><td>un</td>
+<td><input class="qtd" type="number" value="0"/></td>
+<td><input class="min" type="number" value="0"/></td>
+<td><input class="vendidos" min="0" type="number" value="0" /></td>
+<td><input class="reservados" min="0" type="number" value="0" /></td>
+<td><input class="preco" step="0.01" type="number" value="0"/></td>
+<td class="total"></td>
+<td><button class="btn-sm" onclick="removerLinha(this)" type="button">x</button></td>
+</tr>
+<tr class="cat-divider"><td colspan="10"></td></tr>
+</tbody>
+<tfoot>
+<tr>
+<td colspan="3">TOTAL GERAL</td>
+<td id="tf-qtd"></td>
+<td></td>
+<td id="tf-vendidos"></td>
+<td id="tf-reservados"></td>
+<td></td>
+<td id="tf-valor"></td>
+<td></td>
+</tr>
+</tfoot>
+</table>
+</div>
+</section>
+<!-- HISTÓRICO -->
+<section class="card" id="card-historico">
+<h2>Histórico de Alterações <span class="badge">Relatório Diário</span></h2>
+<div class="toolbar" style="margin-top:8px;">
+<button id="btn-limpar-historico" type="button">Limpar histórico</button>
+<button id="btn-exportar-historico" type="button">Exportar Histórico (CSV)</button>
+<button id="btn-importar-historico" type="button">Importar Histórico</button>
+<input type="file" id="file-hist-csv" accept=".csv" style="display:none;"/>
+</div>
+<div class="hist-filtros">
+<label>Filtrar por tipo:</label>
+<select id="hist-filtro-tipo">
+<option value="">Todos</option>
+<option value="Entrada">Entrada</option>
+<option value="Saída">Saída</option>
+<option value="Edição">Edição</option>
+<option value="Adição">Adição de linha</option>
+<option value="Exclusão">Exclusão de linha</option>
+<option value="Ajuste">Ajuste</option>
+</select>
+<label>De:</label>
+<input type="date" id="hist-filtro-de"/>
+<label>Até:</label>
+<input type="date" id="hist-filtro-ate"/>
+<button class="btn-filtro" id="btn-hist-filtrar">Filtrar</button>
+<button class="btn-filtro" id="btn-hist-limpar-filtro">Limpar filtro</button>
+</div>
+<div class="table-wrapper" style="margin-top:12px;">
+<div class="table-title">
+<span>REGISTRO DE ALTERAÇÕES DO ESTOQUE</span>
+<small id="hist-count">0 registros</small>
+</div>
+<table id="tabela-historico">
+<thead>
+<tr>
+<th>DATA/HORA</th>
+<th>PRODUTO</th>
+<th>TIPO DE ALTERAÇÃO</th>
+<th>CAMPO ALTERADO</th>
+<th>VALOR ANTERIOR</th>
+<th>VALOR NOVO</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</section>
+</main>
+
+<!-- MODAL CATEGORIA -->
+<div class="modal-backdrop" id="modal-categoria">
+<div class="modal">
+<h3>Adicionar linha</h3>
+<p>Escolha em qual categoria essa nova linha será inserida.</p>
+<select id="categoria-modal" style="width:100%;margin-top:4px;">
+<option value="Acessórios">Acessórios</option>
+<option value="Amostras">Amostras</option>
+<option value="Galões">Galões</option>
+<option value="Materiais">Materiais (caixinhas, válvulas, etc.)</option>
+<option value="Outra">Outra (nova categoria)</option>
+</select>
+<div class="modal-footer">
+<button class="btn-sm" id="btn-cancelar-cat">Cancelar</button>
+<button class="btn-sm primary" id="btn-confirmar-cat">Confirmar</button>
+</div>
+</div>
+</div>
+
+<!-- MODAL LOW STOCK -->
+<div class="modal-backdrop" id="ls-modal-lowstock">
+<div class="modal" style="width:580px;max-width:95vw;">
+<h3>Itens abaixo do mínimo</h3>
+<p id="ls-lowstock-sub" style="margin-top:6px;">Clique fora para fechar.</p>
+<div class="table-wrapper" style="margin-top:10px;border-radius:10px;overflow:hidden;">
+<table id="ls-tabela-lowstock" style="width:100%;border-collapse:collapse;font-size:13px;">
+<thead style="background:var(--thead);">
+<tr>
+<th style="padding:6px 8px;text-align:left;">Categoria</th>
+<th style="padding:6px 8px;text-align:left;">Produto</th>
+<th style="padding:6px 8px;text-align:right;">Atual</th>
+<th style="padding:6px 8px;text-align:right;">Mínimo</th>
+<th style="padding:6px 8px;text-align:right;">Falta</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="modal-footer">
+<button class="btn-sm" id="ls-btn-copiar-lowstock" type="button" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:999px;padding:6px 20px;cursor:pointer;">Copiar Lista</button>
+<button class="btn-sm" id="ls-btn-fechar-lowstock" type="button" style="background:#ef4444;color:#fff;border:none;border-radius:999px;padding:6px 20px;cursor:pointer;">Fechar</button>
+</div>
+</div>
+</div>
+
+<script>
+// =====================================================
+// STORAGE
+// =====================================================
+const STORAGE_KEY = 'estoque-html-v1';
+let _saveTimer = null;
+
+function salvarEstado() {
+  const tbody = document.querySelector('#tabela-estoque tbody');
+  if (!tbody) return;
+  tbody.querySelectorAll('tr').forEach(tr => {
+    if (tr.classList.contains('category-row') || tr.classList.contains('cat-divider')) return;
+    if (!tr.dataset.rowId) tr.dataset.rowId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()));
+  });
+  tbody.querySelectorAll('input').forEach(inp => inp.setAttribute('value', inp.value));
+  localStorage.setItem(STORAGE_KEY, tbody.innerHTML);
+}
+
+function salvarEstadoDebounce() {
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(salvarEstado, 250);
+}
+
+function carregarEstado() {
+  const tbody = document.querySelector('#tabela-estoque tbody');
+  if (!tbody) return;
+  const salvo = localStorage.getItem(STORAGE_KEY);
+  if (salvo && salvo.trim().length > 0) tbody.innerHTML = salvo;
+}
+
+// =====================================================
+// DATA/HORA
+// =====================================================
+function formatarDataHoraAgora() {
+  const d = new Date();
+  const weekday = new Intl.DateTimeFormat('pt-BR',{weekday:'long'}).format(d);
+  const day   = new Intl.DateTimeFormat('pt-BR',{day:'2-digit'}).format(d);
+  let month   = new Intl.DateTimeFormat('pt-BR',{month:'short'}).format(d);
+  month = month.replace('.','').toUpperCase();
+  const year  = new Intl.DateTimeFormat('pt-BR',{year:'numeric'}).format(d);
+  const hh    = String(d.getHours()).padStart(2,'0');
+  const mm    = String(d.getMinutes()).padStart(2,'0');
+  const wd    = weekday.charAt(0).toUpperCase()+weekday.slice(1);
+  return `${wd}, ${day} de ${month} ${year} — ${hh}:${mm}`;
+}
+
+function atualizarChipDataHora() {
+  const el = document.getElementById('chip-datetime');
+  if (el) el.textContent = formatarDataHoraAgora();
+}
+
+// =====================================================
+// CÁLCULOS
+// =====================================================
+function atualizarCalculos() {
+  const linhas = document.querySelectorAll('#tabela-estoque tbody tr');
+  let totalQtd=0, totalValor=0, totalVendidos=0, totalReservados=0, lowStock=0;
+
+  linhas.forEach(tr => {
+    if (tr.classList.contains('category-row') || tr.classList.contains('cat-divider')) return;
+    const qtdI  = tr.querySelector('.qtd');
+    const minI  = tr.querySelector('.min');
+    const vendI = tr.querySelector('.vendidos');
+    const resI  = tr.querySelector('.reservados');
+    const preI  = tr.querySelector('.preco');
+    const totC  = tr.querySelector('.total');
+
+    const qtd  = Number(qtdI?.value||0);
+    const min  = Number(minI?.value||0);
+    const vend = Number(vendI?.value||0);
+    const res  = Number(resI?.value||0);
+    const pre  = Number(preI?.value||0);
+    const val  = qtd * pre;
+
+    if (totC) totC.textContent = val.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    totalQtd        += qtd;
+    totalValor      += val;
+    totalVendidos   += vend;
+    totalReservados += res;
+
+    if (qtd < min && (qtdI||minI)) { tr.classList.add('low-stock'); lowStock++; }
+    else tr.classList.remove('low-stock');
+
+    if (!tr.dataset.rowId && !tr.classList.contains('category-row') && !tr.classList.contains('cat-divider'))
+      tr.dataset.rowId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random());
+  });
+
+  document.getElementById('tf-qtd').textContent        = totalQtd.toLocaleString('pt-BR');
+  document.getElementById('tf-valor').textContent      = totalValor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('tf-vendidos').textContent   = totalVendidos.toString();
+  document.getElementById('tf-reservados').textContent = totalReservados.toString();
+  document.getElementById('kpi-itens').textContent     = totalQtd.toLocaleString('pt-BR');
+  document.getElementById('kpi-valor').textContent     = totalValor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('kpi-low').textContent       = lowStock.toString();
+
+  salvarEstadoDebounce();
+  preencherComboProdutos();
+}
+
+// =====================================================
+// COMBO PRODUTOS
+// =====================================================
+function preencherComboProdutos() {
+  const select = document.getElementById('mov-produto');
+  const linhas = document.querySelectorAll('#tabela-estoque tbody tr');
+  const valorAtual = select.value;
+  select.innerHTML = '';
+  linhas.forEach(tr => {
+    if (tr.classList.contains('category-row') || tr.classList.contains('cat-divider')) return;
+    const cell = tr.children[1];
+    if (!cell) return;
+    const prod = cell.textContent.trim() || cell.querySelector('input')?.value || '';
+    if (!prod) return;
+    if (!tr.dataset.rowId) tr.dataset.rowId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random());
+    const opt = document.createElement('option');
+    opt.value = tr.dataset.rowId;
+    opt.textContent = prod;
+    select.appendChild(opt);
+  });
+  if (valorAtual) select.value = valorAtual;
+}
+
+// =====================================================
+// HELPERS DE LINHA
+// =====================================================
+function obterNomeProdutoLinha(tr) {
+  const cell = tr?.children?.[1];
+  if (!cell) return '';
+  const inp = cell.querySelector('input');
+  return (inp ? inp.value : cell.textContent).toString().trim();
+}
+
+function obterCategoriaProdutoLinha(tr) {
+  const cell = tr?.children?.[0];
+  if (!cell) return '';
+  const inp = cell.querySelector('input');
+  return (inp ? inp.value : cell.textContent).toString().trim();
+}
+
+// =====================================================
+// VINCULAR EVENTOS DE LINHA
+// =====================================================
+function vincularEventosLinha(tr) {
+  const inputs = tr.querySelectorAll('input');
+
+  inputs.forEach((inp, index) => {
+    inp.addEventListener('input', atualizarCalculos);
+
+    // --- ESTOQUE ATUAL ---
+    if (inp.classList.contains('qtd')) {
+      inp.addEventListener('focus', () => { inp.dataset.prev = inp.value; });
+      inp.addEventListener('blur', () => {
+        try {
+          const antes  = Number(inp.dataset.prev ?? 0);
+          const depois = Number(inp.value ?? 0);
+          if (!Number.isFinite(depois-antes) || antes===depois) return;
+          const prod = obterNomeProdutoLinha(tr);
+          const cat  = obterCategoriaProdutoLinha(tr);
+          if (!prod) return;
+          registrarHistorico({ produto:prod, categoria:cat, tipoAlteracao:'Ajuste', campo:'Estoque Atual', valorAntes:antes, valorDepois:depois });
+        } catch(e) {}
+      });
+    }
+
+    // --- ESTOQUE MÍNIMO ---
+    if (inp.classList.contains('min')) {
+      inp.addEventListener('focus', () => { inp.dataset.prev = inp.value; });
+      inp.addEventListener('blur', () => {
+        try {
+          const antes  = Number(inp.dataset.prev ?? 0);
+          const depois = Number(inp.value ?? 0);
+          if (!Number.isFinite(depois-antes) || antes===depois) return;
+          const prod = obterNomeProdutoLinha(tr);
+          const cat  = obterCategoriaProdutoLinha(tr);
+          if (!prod) return;
+          registrarHistorico({ produto:prod, categoria:cat, tipoAlteracao:'Edição', campo:'Estoque Mínimo', valorAntes:antes, valorDepois:depois });
+        } catch(e) {}
+      });
+    }
+
+    // --- PRODUTOS VENDIDOS ---
+    if (inp.classList.contains('vendidos')) {
+      inp.addEventListener('focus', () => { inp.dataset.prev = inp.value; });
+      inp.addEventListener('blur', () => {
+        const n = Number(inp.value||0);
+        inp.value = Number.isFinite(n) ? Math.floor(Math.abs(n)) : '0';
+        atualizarCalculos();
+        try {
+          const antes  = Number(inp.dataset.prev ?? 0);
+          const depois = Number(inp.value ?? 0);
+          if (!Number.isFinite(depois-antes) || antes===depois) return;
+          const prod = obterNomeProdutoLinha(tr);
+          const cat  = obterCategoriaProdutoLinha(tr);
+          if (!prod) return;
+          registrarHistorico({ produto:prod, categoria:cat, tipoAlteracao:'Edicao', campo:'Produtos Vendidos', valorAntes:antes, valorDepois:depois });
+        } catch(e) {}
+      });
+    }
+
+    // --- PRODUTOS RESERVADOS ---
+    if (inp.classList.contains('reservados')) {
+      inp.addEventListener('focus', () => { inp.dataset.prev = inp.value; });
+      inp.addEventListener('blur', () => {
+        const n = Number(inp.value||0);
+        inp.value = Number.isFinite(n) ? Math.floor(Math.abs(n)) : '0';
+        atualizarCalculos();
+        try {
+          const antes  = Number(inp.dataset.prev ?? 0);
+          const depois = Number(inp.value ?? 0);
+          if (!Number.isFinite(depois-antes) || antes===depois) return;
+          const prod = obterNomeProdutoLinha(tr);
+          const cat  = obterCategoriaProdutoLinha(tr);
+          if (!prod) return;
+          registrarHistorico({ produto:prod, categoria:cat, tipoAlteracao:'Edicao', campo:'Produtos Reservados', valorAntes:antes, valorDepois:depois });
+        } catch(e) {}
+      });
+    }
+
+    // --- PREÇO ---
+    if (inp.classList.contains('preco')) {
+      inp.addEventListener('focus', () => { inp.dataset.prev = inp.value; });
+      inp.addEventListener('blur', () => {
+        const n = Number(inp.value||0);
+        inp.value = Number.isFinite(n) ? n.toFixed(2) : '0.00';
+        atualizarCalculos();
+        try {
+          const antes  = Number(inp.dataset.prev ?? 0);
+          const depois = Number(inp.value ?? 0);
+          if (!Number.isFinite(depois-antes) || antes===depois) return;
+          const prod = obterNomeProdutoLinha(tr);
+          const cat  = obterCategoriaProdutoLinha(tr);
+          if (!prod) return;
+          const fmt = v => 'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+          registrarHistorico({ produto:prod, categoria:cat, tipoAlteracao:'Edição', campo:'Preço Unitário', valorAntes:fmt(antes), valorDepois:fmt(depois) });
+        } catch(e) {}
+      });
+    }
+
+    // --- CAMPOS DE TEXTO (nome, categoria, unidade) ---
+    if (inp.type==='text' && !inp.classList.contains('qtd') && !inp.classList.contains('min') &&
+        !inp.classList.contains('vendidos') && !inp.classList.contains('reservados') && !inp.classList.contains('preco')) {
+      inp.addEventListener('focus', () => { inp.dataset.prev = inp.value; });
+      inp.addEventListener('blur', () => {
+        try {
+          const antes  = inp.dataset.prev || '';
+          const depois = inp.value;
+          if (antes===depois) return;
+          const tdIdx = Array.from(tr.children).findIndex(td => td.contains(inp));
+          const campoNome = tdIdx===0 ? 'Categoria' : tdIdx===1 ? 'Nome do Produto' : tdIdx===2 ? 'Unidade' : 'Campo';
+          const prod = obterNomeProdutoLinha(tr);
+          const cat  = obterCategoriaProdutoLinha(tr);
+          registrarHistorico({ produto:prod||depois, categoria:cat, tipoAlteracao:'Edição', campo:campoNome, valorAntes:antes, valorDepois:depois });
+        } catch(e) {}
+      });
+    }
+
+    // --- ENTER para navegar ---
+    inp.addEventListener('keydown', (e) => {
+      if (e.key==='Enter') {
+        e.preventDefault();
+        const prox = inputs[index+1];
+        if (prox) { prox.focus(); if (prox.select) prox.select(); }
+      }
+    });
+  });
+
+  if (!tr.dataset.rowId && !tr.classList.contains('category-row') && !tr.classList.contains('cat-divider'))
+    tr.dataset.rowId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random());
+}
+
+// =====================================================
+// ADICIONAR LINHA
+// =====================================================
+function encontrarPosicaoCategoria(categoria) {
+  const linhas = document.querySelectorAll('#tabela-estoque tbody tr');
+  let idx = -1;
+  linhas.forEach((tr,i) => {
+    if (tr.classList.contains('category-row') && tr.textContent.trim().toLowerCase()===categoria.toLowerCase()) idx=i;
+  });
+  return idx;
+}
+
+function adicionarLinhaNaCategoria(categoriaSelecionada) {
+  const tbody = document.querySelector('#tabela-estoque tbody');
+  const tr = document.createElement('tr');
+  let catLinha = categoriaSelecionada==='Outra' ? '' : categoriaSelecionada;
+  const rowId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random());
+  tr.dataset.rowId = rowId;
+  tr.innerHTML = `
+    <td>${catLinha ? catLinha : '<input type="text" value="Nova categoria"/>'}</td>
+    <td><input type="text" value="Novo produto"/></td>
+    <td><input type="text" value="un" style="max-width:60px;"/></td>
+    <td><input type="number" class="qtd" value="0" min="0"/></td>
+    <td><input type="number" class="min" value="0" min="0"/></td>
+    <td><input type="number" class="vendidos" value="0" min="0" /></td>
+    <td><input type="number" class="reservados" value="0" min="0" /></td>
+    <td><input type="number" class="preco" value="0" min="0" step="0.01"/></td>
+    <td class="total"></td>
+    <td><button type="button" class="btn-sm" onclick="removerLinha(this)">x</button></td>
+  `;
+  const idxCat = encontrarPosicaoCategoria(categoriaSelecionada);
+  if (idxCat>=0) {
+    const linhas = document.querySelectorAll('#tabela-estoque tbody tr');
+    let insertIdx = idxCat+1;
+    for (let i=idxCat+1;i<linhas.length;i++) {
+      if (linhas[i].classList.contains('category-row')||linhas[i].classList.contains('cat-divider')) { insertIdx=i; break; }
+    }
+    const ref = linhas[insertIdx];
+    if (ref) ref.parentNode.insertBefore(tr,ref); else tbody.appendChild(tr);
+  } else tbody.appendChild(tr);
+
+  vincularEventosLinha(tr);
+  atualizarCalculos();
+  registrarHistorico({ produto:'Novo produto', categoria:catLinha||'Nova categoria', tipoAlteracao:'Adição', campo:'Linha', valorAntes:'—', valorDepois:'Linha adicionada' });
+}
+
+function abrirModalCategoria()  { document.getElementById('modal-categoria').style.display='flex'; }
+function fecharModalCategoria() { document.getElementById('modal-categoria').style.display='none'; }
+
+// =====================================================
+// RESET / CSV
+// =====================================================
+function resetarTabela() {
+  if (!confirm('Limpar todas as quantidades, mínimos, vendidos, reservados e preços?')) return;
+  document.querySelectorAll('.qtd,.min,.vendidos,.reservados,.preco').forEach(inp => inp.value=0);
+  atualizarCalculos();
+  registrarHistorico({ produto:'(Todos)', categoria:'—', tipoAlteracao:'Ajuste', campo:'Reset geral', valorAntes:'—', valorDepois:'Todos os valores zerados' });
+}
+
+function exportarCSV() {
+  const linhas = document.querySelectorAll('#tabela-estoque tr');
+  const dados = [];
+  linhas.forEach(tr => {
+    const cols = Array.from(tr.children).map(td => {
+      const inp = td.querySelector('input');
+      return (inp ? inp.value : td.textContent).toString().replace(/;/g,',').trim();
+    });
+    dados.push(cols.join(';'));
+  });
+  const blob = new Blob([dados.join('\n')],{type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download='estoque.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarCSV(conteudo) {
+  const linhas = conteudo.split(/\r?\n/).filter(l=>l.trim().length>0);
+  if (linhas.length<2) return;
+  const tbody = document.querySelector('#tabela-estoque tbody');
+  tbody.innerHTML='';
+  for (let i=1;i<linhas.length;i++) {
+    const p = linhas[i].split(';');
+    if (p.length<7) continue;
+    const tr = document.createElement('tr');
+    const cat=p[0], prod=p[1], uni=p[2], qtd=p[3], min=p[4];
+    let vend,res,pre;
+    if (p.length>=10) { vend=p[5]; res=p[6]; pre=p[7]; }
+    else              { vend='0';  res='0';  pre=p[5]; }
+
+    if (cat.toUpperCase()===cat && prod==='' && uni==='') {
+      tr.classList.add('category-row');
+      tr.innerHTML=`<td colspan="10">${cat}</td>`;
+    } else if (cat==='' && prod==='' && uni==='') {
+      tr.classList.add('cat-divider');
+      tr.innerHTML=`<td colspan="10"></td>`;
+    } else {
+      tr.dataset.rowId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random());
+      tr.innerHTML=`
+        <td>${cat}</td><td>${prod}</td><td>${uni}</td>
+        <td><input type="number" class="qtd" value="${qtd||0}" min="0"/></td>
+        <td><input type="number" class="min" value="${min||0}" min="0"/></td>
+        <td><input type="number" class="vendidos" value="${vend||0}" min="0" /></td>
+        <td><input type="number" class="reservados" value="${res||0}" min="0" /></td>
+        <td><input type="number" class="preco" value="${pre||0}" min="0" step="0.01"/></td>
+        <td class="total"></td>
+        <td><button type="button" class="btn-sm" onclick="removerLinha(this)">x</button></td>
+      `;
+      vincularEventosLinha(tr);
+    }
+    tbody.appendChild(tr);
+  }
+  atualizarCalculos();
+}
+
+// =====================================================
+// REMOVER LINHA
+// =====================================================
+function removerLinha(botao) {
+  const tr = botao.closest('tr');
+  if (!tr) return;
+  const prod = obterNomeProdutoLinha(tr);
+  const cat  = obterCategoriaProdutoLinha(tr);
+  if (!confirm('Excluir esta linha?')) return;
+  registrarHistorico({ produto:prod||'(sem nome)', categoria:cat, tipoAlteracao:'Exclusão', campo:'Linha', valorAntes:'Linha existia', valorDepois:'Linha excluída' });
+  tr.parentNode.removeChild(tr);
+  atualizarCalculos();
+}
+
+// =====================================================
+// TEMA
+// =====================================================
+function aplicarTemaInicial() {
+  if (localStorage.getItem('tema-estoque')==='dark') document.body.classList.add('dark');
+}
+function alternarTema() {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('tema-estoque', document.body.classList.contains('dark') ? 'dark' : 'light');
+}
+
+// =====================================================
+// HISTÓRICO COMPLETO
+// =====================================================
+const HIST_KEY = 'estoque-historico-v2';
+const HIST_MAX = 500;
+let historicoMov  = [];
+let _histFiltrado = null;
+
+function carregarHistorico() {
+  try {
+    const raw = localStorage.getItem(HIST_KEY);
+    historicoMov = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(historicoMov)) historicoMov = [];
+  } catch(e) { historicoMov=[]; }
+}
+
+function salvarHistorico() {
+  try { localStorage.setItem(HIST_KEY, JSON.stringify(historicoMov.slice(0,HIST_MAX))); } catch(e) {}
+}
+
+function formatarDataHoraHist(ts) {
+  return new Date(ts).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+}
+
+function tipoParaClasse(tipo) {
+  if (!tipo) return 'edicao';
+  const t = tipo.toLowerCase();
+  if (t.includes('entrada'))                          return 'entrada';
+  if (t.includes('sa'))                               return 'saida';
+  if (t.includes('adi'))                              return 'adicao';
+  if (t.includes('exclu'))                            return 'exclusao';
+  if (t.includes('ajuste'))                           return 'ajuste';
+  return 'edicao';
+}
+
+function renderHistorico(lista) {
+  const tbody   = document.querySelector('#tabela-historico tbody');
+  const countEl = document.getElementById('hist-count');
+  if (!tbody||!countEl) return;
+  const fonte = (lista !== undefined && lista !== null) ? lista : historicoMov;
+  tbody.innerHTML='';
+  fonte.slice(0,300).forEach(item => {
+    const tr  = document.createElement('tr');
+    const cls = tipoParaClasse(item.tipoAlteracao||item.tipo||'');
+    tr.innerHTML=`
+      <td>${formatarDataHoraHist(item.ts)}</td>
+      <td>${(item.produto||'').toString()}</td>
+      <td><span class="hist-badge ${cls}">${(item.tipoAlteracao||item.tipo||'').toString()}</span></td>
+      <td>${(item.campo||'Quantidade').toString()}</td>
+      <td>${(item.valorAntes!==undefined ? item.valorAntes : (item.qtd!==undefined?'—':'—')).toString()}</td>
+      <td>${(item.valorDepois!==undefined ? item.valorDepois : (item.qtd!==undefined?item.qtd:'—')).toString()}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  const n = fonte.length;
+  countEl.textContent=`${n} registro${n===1?'':'s'}`;
+}
+
+function registrarHistorico({produto,categoria,tipoAlteracao,campo,valorAntes,valorDepois}) {
+  if (!produto||!tipoAlteracao) return;
+  historicoMov.unshift({
+    ts: Date.now(),
+    produto,
+    categoria: categoria||'',
+    tipoAlteracao,
+    campo: campo||'',
+    valorAntes:  valorAntes!==undefined  ? String(valorAntes)  : '—',
+    valorDepois: valorDepois!==undefined ? String(valorDepois) : '—'
+  });
+  historicoMov = historicoMov.slice(0,HIST_MAX);
+  salvarHistorico();
+  // Se há filtro ativo, re-aplicar; senão renderizar tudo
+  if (_histFiltrado !== null) {
+    aplicarFiltroHistorico();
+  } else {
+    renderHistorico();
+  }
+}
+
+// Compatibilidade legada
+function registrarMovimentacao({produto,tipo,qtd}) {
+  registrarHistorico({produto,categoria:'',tipoAlteracao:tipo,campo:'Estoque Atual',valorAntes:'—',valorDepois:qtd});
+}
+
+// =====================================================
+// FILTROS DO HISTÓRICO
+// =====================================================
+function aplicarFiltroHistorico() {
+  const tipo = document.getElementById('hist-filtro-tipo')?.value||'';
+  const de   = document.getElementById('hist-filtro-de')?.value||'';
+  const ate  = document.getElementById('hist-filtro-ate')?.value||'';
+  let lista  = historicoMov;
+  if (tipo) lista = lista.filter(item => (item.tipoAlteracao||item.tipo||'').toLowerCase().includes(tipo.toLowerCase()));
+  if (de)   lista = lista.filter(item => item.ts >= new Date(de+'T00:00:00').getTime());
+  if (ate)  lista = lista.filter(item => item.ts <= new Date(ate+'T23:59:59').getTime());
+  _histFiltrado = lista;
+  renderHistorico(lista);
+}
+
+function limparFiltroHistorico() {
+  const elTipo=document.getElementById('hist-filtro-tipo');
+  const elDe  =document.getElementById('hist-filtro-de');
+  const elAte =document.getElementById('hist-filtro-ate');
+  if (elTipo) elTipo.value='';
+  if (elDe)   elDe.value='';
+  if (elAte)  elAte.value='';
+  _histFiltrado=null;
+  renderHistorico();
+}
+
+// =====================================================
+// EXPORTAR / IMPORTAR HISTÓRICO
+// =====================================================
+function exportarHistoricoCSV() {
+  const fonte = _histFiltrado!==null ? _histFiltrado : historicoMov;
+  if (!fonte||fonte.length===0) { alert('O histórico está vazio.'); return; }
+  const cab = ['Data/Hora','Produto','Categoria','Tipo de Alteração','Campo Alterado','Valor Anterior','Valor Novo'];
+  const linhas = [cab.join(';')];
+  fonte.forEach(item => {
+    const data  = formatarDataHoraHist(item.ts);
+    const esc   = s => (s||'').toString().replace(/;/g,',');
+    const vAnt  = item.valorAntes!==undefined ? item.valorAntes : (item.qtd??'');
+    const vNov  = item.valorDepois!==undefined ? item.valorDepois : '';
+    linhas.push([data,esc(item.produto),esc(item.categoria),esc(item.tipoAlteracao||item.tipo),esc(item.campo),esc(vAnt),esc(vNov)].join(';'));
+  });
+  const d=new Date();
+  const dd=String(d.getDate()).padStart(2,'0');
+  const mm=String(d.getMonth()+1).padStart(2,'0');
+  const yy=String(d.getFullYear()).slice(-2);
+  const hh=String(d.getHours()).padStart(2,'0');
+  const mn=String(d.getMinutes()).padStart(2,'0');
+  const nome=`Relatorio_Estoque_${dd}${mm}${yy}_${hh}${mn}.csv`;
+  const blob=new Blob(['\ufeff'+linhas.join('\n')],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=nome; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importarHistoricoCSV(conteudo) {
+  const linhas=conteudo.split(/\r?\n/).filter(l=>l.trim().length>0);
+  if (linhas.length<2) return;
+  const novo=[];
+  for (let i=1;i<linhas.length;i++) {
+    const p=linhas[i].split(';');
+    if (p.length<4) continue;
+    if (p.length>=7) {
+      novo.push({ts:Date.now()-(i*1000),produto:p[1],categoria:p[2],tipoAlteracao:p[3],campo:p[4],valorAntes:p[5],valorDepois:p[6]});
+    } else {
+      novo.push({ts:Date.now()-(i*1000),produto:p[1],categoria:'',tipoAlteracao:p[2],campo:'Quantidade',valorAntes:'—',valorDepois:p[3]});
+    }
+  }
+  if (confirm(`Deseja importar ${novo.length} registros? Isso substituirá o histórico atual.`)) {
+    historicoMov=novo; salvarHistorico(); _histFiltrado=null; renderHistorico();
+  }
+}
+
+// =====================================================
+// LOW STOCK
+// =====================================================
+function LS_valCell(tr,idx) {
+  try {
+    const cell=tr&&tr.children?tr.children[idx]:null;
+    if (!cell) return '';
+    const inp=cell.querySelector('input');
+    return (inp?inp.value:cell.textContent).toString().trim();
+  } catch(e) { return ''; }
+}
+
+function LS_coletarLowStock() {
+  const rows=Array.from(document.querySelectorAll('#tabela-estoque tbody tr'))
+    .filter(tr=>!tr.classList.contains('category-row')&&!tr.classList.contains('cat-divider'));
+  const itens=[];
+  rows.forEach(tr=>{
+    const qtd=Number(tr.querySelector('input.qtd')?.value||0);
+    const min=Number(tr.querySelector('input.min')?.value||0);
+    if (!Number.isFinite(qtd)||!Number.isFinite(min)) return;
+    if (qtd<min) itens.push({categoria:LS_valCell(tr,0),produto:LS_valCell(tr,1),atual:qtd,minimo:min,falta:min-qtd});
+  });
+  itens.sort((a,b)=>b.falta-a.falta);
+  return itens;
+}
+
+function LS_abrirModalLowStock() {
+  const modal=document.getElementById('ls-modal-lowstock');
+  const tbody=document.querySelector('#ls-tabela-lowstock tbody');
+  const sub  =document.getElementById('ls-lowstock-sub');
+  if (!modal||!tbody||!sub) return;
+  const itens=LS_coletarLowStock();
+  tbody.innerHTML='';
+  if (itens.length===0) { sub.textContent='Nenhum item está abaixo do mínimo.'; }
+  else {
+    sub.textContent=`Total: ${itens.length} item(ns) abaixo do mínimo.`;
+    itens.forEach(it=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td style="padding:6px 8px;">${it.categoria}</td>
+        <td style="padding:6px 8px;">${it.produto}</td>
+        <td style="padding:6px 8px;text-align:right;">${it.atual}</td>
+        <td style="padding:6px 8px;text-align:right;">${it.minimo}</td>
+        <td style="padding:6px 8px;text-align:right;font-weight:700;color:var(--danger);">${it.falta}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+  modal.style.display='flex';
+}
+
+function LS_fecharModalLowStock() {
+  const modal=document.getElementById('ls-modal-lowstock');
+  if (modal) modal.style.display='none';
+}
+
+function copiarListaLowStock() {
+  const itens=LS_coletarLowStock();
+  if (itens.length===0) { alert('Nenhum item abaixo do mínimo para copiar.'); return; }
+  let txt='*LISTA DE REPOSIÇÃO - DEBY HAIR*\n\n';
+  itens.forEach(it=>{ txt+=`• ${it.produto} (${it.categoria})\n  Atual: ${it.atual} | Mínimo: ${it.minimo} | *Falta: ${it.falta}*\n\n`; });
+  navigator.clipboard.writeText(txt).then(()=>{
+    const btn=document.getElementById('ls-btn-copiar-lowstock');
+    const orig=btn.textContent;
+    btn.textContent='Copiado!'; btn.style.background='#22c55e'; btn.style.color='#fff';
+    setTimeout(()=>{ btn.textContent=orig; btn.style.background='#1e293b'; btn.style.color='#94a3b8'; },2000);
+  }).catch(err=>alert('Erro ao copiar: '+err));
+}
+
+// =====================================================
+// INICIALIZAÇÃO
+// =====================================================
+document.addEventListener('DOMContentLoaded', () => {
+  aplicarTemaInicial();
+  carregarEstado();
+  carregarHistorico();
+  renderHistorico();
+  atualizarChipDataHora();
+  setInterval(atualizarChipDataHora, 60000);
+
+  document.querySelectorAll('#tabela-estoque tbody tr').forEach(tr => {
+    if (!tr.classList.contains('category-row') && !tr.classList.contains('cat-divider')) vincularEventosLinha(tr);
+  });
+  atualizarCalculos();
+
+  // Tabela
+  document.getElementById('btn-add-linha').addEventListener('click', abrirModalCategoria);
+  document.getElementById('btn-reset').addEventListener('click', resetarTabela);
+  document.getElementById('btn-exportar').addEventListener('click', exportarCSV);
+  document.getElementById('btn-importar').addEventListener('click', ()=>document.getElementById('file-csv').click());
+  document.getElementById('file-csv').addEventListener('change', e=>{
+    const f=e.target.files[0]; if (!f) return;
+    const r=new FileReader(); r.onload=ev=>importarCSV(ev.target.result); r.readAsText(f,'utf-8');
+  });
+
+  // Modal categoria
+  document.getElementById('btn-confirmar-cat').addEventListener('click', ()=>{
+    const cat=document.getElementById('categoria-modal').value;
+    fecharModalCategoria(); adicionarLinhaNaCategoria(cat);
+  });
+  document.getElementById('btn-cancelar-cat').addEventListener('click', fecharModalCategoria);
+  document.getElementById('modal-categoria').addEventListener('click', e=>{ if (e.target.id==='modal-categoria') fecharModalCategoria(); });
+
+  // Movimentação
+  document.getElementById('btn-aplicar').addEventListener('click', ()=>{
+    const select  = document.getElementById('mov-produto');
+    const tipo    = document.getElementById('mov-tipo').value;
+    const qtdMov  = Number(document.getElementById('mov-quantidade').value||0);
+    if (!select.value||!qtdMov) return;
+    const tr=Array.from(document.querySelectorAll('#tabela-estoque tbody tr')).find(r=>r.dataset.rowId===select.value);
+    if (!tr) return;
+    const qtdInput=tr.querySelector('.qtd');
+    const prod=obterNomeProdutoLinha(tr);
+    const cat =obterCategoriaProdutoLinha(tr);
+    const antes=Number(qtdInput.value||0);
+    let depois=antes;
+    if (tipo==='entrada') depois=antes+qtdMov; else depois=Math.max(0,antes-qtdMov);
+    qtdInput.value=depois;
+    atualizarCalculos();
+    registrarHistorico({ produto:prod, categoria:cat, tipoAlteracao:tipo==='entrada'?'Entrada':'Saída', campo:'Estoque Atual', valorAntes:antes, valorDepois:depois });
+  });
+
+  document.getElementById('mov-quantidade').addEventListener('keydown', e=>{
+    if (e.key==='Enter') { e.preventDefault(); document.getElementById('btn-aplicar').click(); }
+  });
+
+  // Tema
+  document.getElementById('toggle-theme').addEventListener('click', alternarTema);
+
+  // Histórico
+  document.getElementById('btn-limpar-historico')?.addEventListener('click', ()=>{
+    if (!confirm('Limpar todo o histórico de alterações?')) return;
+    historicoMov=[]; _histFiltrado=null; salvarHistorico(); renderHistorico();
+  });
+  document.getElementById('btn-exportar-historico')?.addEventListener('click', exportarHistoricoCSV);
+  document.getElementById('btn-importar-historico')?.addEventListener('click', ()=>document.getElementById('file-hist-csv').click());
+  document.getElementById('file-hist-csv')?.addEventListener('change', e=>{
+    const f=e.target.files[0]; if (!f) return;
+    const r=new FileReader(); r.onload=ev=>importarHistoricoCSV(ev.target.result); r.readAsText(f,'utf-8');
+  });
+
+  // Filtros
+  document.getElementById('btn-hist-filtrar')?.addEventListener('click', aplicarFiltroHistorico);
+  document.getElementById('btn-hist-limpar-filtro')?.addEventListener('click', limparFiltroHistorico);
+
+  // Low Stock
+  const box=document.getElementById('kpi-low-box');
+  if (box) {
+    box.style.cursor='pointer'; box.title='Clique para ver os itens abaixo do mínimo';
+    box.addEventListener('keydown', e=>{ if (e.key==='Enter'||e.key===' ') { e.preventDefault(); LS_abrirModalLowStock(); } });
+  }
+  document.getElementById('ls-btn-fechar-lowstock')?.addEventListener('click', LS_fecharModalLowStock);
+  document.getElementById('ls-modal-lowstock')?.addEventListener('click', e=>{ if (e.target.id==='ls-modal-lowstock') LS_fecharModalLowStock(); });
+  document.getElementById('ls-btn-copiar-lowstock')?.addEventListener('click', copiarListaLowStock);
+});
+</script>
+</body>
+</html>
